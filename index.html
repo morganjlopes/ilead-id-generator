@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unique ID Generator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f0f4f8;
+    color: #1a202c;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem;
+  }
+
+  h1 {
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: #0ea5e9;
+    margin-bottom: 0.25rem;
+  }
+
+  .subtitle {
+    color: #64748b;
+    font-size: 0.95rem;
+    margin-bottom: 2rem;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.04);
+    padding: 2rem;
+    width: 100%;
+    max-width: 560px;
+    margin-bottom: 1.5rem;
+  }
+
+  /* ── Type Toggle ── */
+  .toggle-group {
+    display: flex;
+    background: #f1f5f9;
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 1.75rem;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: transparent;
+    color: #64748b;
+    transition: all 0.2s;
+  }
+
+  .toggle-btn.active {
+    background: #0ea5e9;
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(14,165,233,0.3);
+  }
+
+  /* ── Form Fields ── */
+  .field { margin-bottom: 1.25rem; }
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #475569;
+    margin-bottom: 0.35rem;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 0.65rem 0.85rem;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    color: #1e293b;
+    background: #fff;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus {
+    outline: none;
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 3px rgba(14,165,233,0.12);
+  }
+
+  .hint {
+    font-size: 0.78rem;
+    color: #94a3b8;
+    margin-top: 0.25rem;
+  }
+
+  .auto-detected {
+    font-size: 0.78rem;
+    color: #0ea5e9;
+    margin-top: 0.25rem;
+    font-weight: 500;
+  }
+
+  /* ── Output ── */
+  .output-section {
+    margin-top: 0.5rem;
+  }
+
+  .output-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #475569;
+    margin-bottom: 0.5rem;
+  }
+
+  .output-box {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 8px;
+    padding: 1rem 1.15rem;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #334155;
+    min-height: 3rem;
+    display: flex;
+    align-items: center;
+    word-break: break-word;
+    transition: all 0.2s;
+  }
+
+  .output-box.has-value {
+    border-color: #0ea5e9;
+    background: #f0f9ff;
+    color: #0c4a6e;
+  }
+
+  .placeholder-text {
+    color: #94a3b8;
+    font-weight: 400;
+    font-style: italic;
+  }
+
+  /* ── Copy Button ── */
+  .actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  .btn {
+    padding: 0.65rem 1.5rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: #0ea5e9;
+    color: #fff;
+  }
+  .btn-primary:hover { background: #0284c7; }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-secondary {
+    background: #f1f5f9;
+    color: #475569;
+  }
+  .btn-secondary:hover { background: #e2e8f0; }
+
+  .copied-toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(1rem);
+    background: #0f172a;
+    color: #fff;
+    padding: 0.6rem 1.25rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+  }
+  .copied-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── History ── */
+  .history-card { padding: 1.5rem 2rem; }
+
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .history-header h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #334155;
+  }
+
+  .clear-link {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    cursor: pointer;
+    border: none;
+    background: none;
+    text-decoration: underline;
+  }
+  .clear-link:hover { color: #64748b; }
+
+  .history-list { list-style: none; }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid #f1f5f9;
+    font-size: 0.88rem;
+  }
+  .history-item:last-child { border-bottom: none; }
+
+  .history-id {
+    font-weight: 600;
+    color: #334155;
+    flex: 1;
+    margin-right: 0.5rem;
+    word-break: break-word;
+  }
+
+  .history-copy {
+    font-size: 0.78rem;
+    color: #0ea5e9;
+    cursor: pointer;
+    border: none;
+    background: none;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .history-copy:hover { text-decoration: underline; }
+
+  .empty-history {
+    color: #94a3b8;
+    font-size: 0.85rem;
+    font-style: italic;
+    text-align: center;
+    padding: 0.5rem 0;
+  }
+</style>
+</head>
+<body>
+
+<h1>Unique ID Generator</h1>
+<p class="subtitle">Generate formatted IDs for schools and organizations</p>
+
+<!-- Main Card -->
+<div class="card">
+
+  <!-- Type Toggle -->
+  <div class="toggle-group">
+    <button class="toggle-btn active" data-type="school" onclick="setType('school')">School</button>
+    <button class="toggle-btn" data-type="org" onclick="setType('org')">Organization</button>
+  </div>
+
+  <!-- Name Field -->
+  <div class="field">
+    <label id="name-label">School Name</label>
+    <input type="text" id="name-input" placeholder="e.g. Price Middle School" oninput="onNameInput()">
+    <div id="name-hint" class="hint">Enter the full name — education level will be detected automatically</div>
+  </div>
+
+  <!-- Education Level (school only) -->
+  <div id="level-field" class="field">
+    <label>Education Level</label>
+    <select id="level-select" onchange="buildID()">
+      <option value="">— Select or auto-detected —</option>
+      <option value="Elementary">Elementary</option>
+      <option value="Intermediate">Intermediate</option>
+      <option value="Middle School">Middle School</option>
+      <option value="Junior High School">Junior High School</option>
+      <option value="Middle High School">Middle High School</option>
+      <option value="High School">High School</option>
+    </select>
+    <div id="level-hint" class="auto-detected" style="display:none"></div>
+  </div>
+
+  <!-- Street Address -->
+  <div class="field">
+    <label>Street Address (Line 1)</label>
+    <input type="text" id="address-input" placeholder="e.g. 2650 New Jersey Ave" oninput="buildID()">
+  </div>
+
+  <!-- Output -->
+  <div class="output-section">
+    <div class="output-label">Generated ID</div>
+    <div class="output-box" id="output-box">
+      <span class="placeholder-text">Fill in the fields above…</span>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn btn-primary" onclick="copyID()">Copy ID</button>
+    <button class="btn btn-secondary" onclick="clearForm()">Clear</button>
+  </div>
+</div>
+
+<!-- History Card -->
+<div class="card history-card" id="history-card" style="display:none">
+  <div class="history-header">
+    <h2>Recent IDs</h2>
+    <button class="clear-link" onclick="clearHistory()">Clear all</button>
+  </div>
+  <ul class="history-list" id="history-list"></ul>
+</div>
+
+<!-- Toast -->
+<div class="copied-toast" id="toast">Copied to clipboard!</div>
+
+<script>
+  // ── State ──
+  let currentType = 'school';
+  let history = JSON.parse(localStorage.getItem('id-history') || '[]');
+
+  // Education level keywords, ordered longest-first so "Middle High School"
+  // matches before "Middle School" or "High School".
+  const LEVELS = [
+    'Junior High School',
+    'Middle High School',
+    'Middle School',
+    'High School',
+    'Intermediate',
+    'Elementary'
+  ];
+
+  // ── Type Toggle ──
+  function setType(type) {
+    currentType = type;
+    document.querySelectorAll('.toggle-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.type === type);
+    });
+
+    const nameLabel = document.getElementById('name-label');
+    const nameInput = document.getElementById('name-input');
+    const nameHint  = document.getElementById('name-hint');
+    const levelField = document.getElementById('level-field');
+
+    if (type === 'school') {
+      nameLabel.textContent = 'School Name';
+      nameInput.placeholder = 'e.g. Price Middle School';
+      nameHint.textContent = 'Enter the full name — education level will be detected automatically';
+      levelField.style.display = '';
+    } else {
+      nameLabel.textContent = 'Organization Name';
+      nameInput.placeholder = 'e.g. Open Doors';
+      nameHint.textContent = 'Enter the organization name';
+      levelField.style.display = 'none';
+    }
+
+    // Re-parse in case name already has text
+    onNameInput();
+  }
+
+  // ── Auto-detect Education Level ──
+  function detectLevel(fullName) {
+    const upper = fullName.trim();
+    for (const level of LEVELS) {
+      // Case-insensitive check
+      const regex = new RegExp('\\b' + level.replace(/\s+/g, '\\s+') + '\\b', 'i');
+      if (regex.test(upper)) {
+        return level;
+      }
+    }
+    return '';
+  }
+
+  function stripLevel(fullName, level) {
+    if (!level) return fullName.trim();
+    const regex = new RegExp('\\s*\\b' + level.replace(/\s+/g, '\\s+') + '\\b\\s*', 'i');
+    return fullName.replace(regex, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // ── Input Handler ──
+  function onNameInput() {
+    const raw = document.getElementById('name-input').value;
+    const levelSelect = document.getElementById('level-select');
+    const levelHint   = document.getElementById('level-hint');
+
+    if (currentType === 'school') {
+      const detected = detectLevel(raw);
+      if (detected) {
+        levelSelect.value = detected;
+        levelHint.textContent = 'Auto-detected: ' + detected;
+        levelHint.style.display = '';
+      } else {
+        // Don't clear a manual selection
+        if (levelHint.style.display !== 'none') {
+          levelHint.style.display = 'none';
+        }
+      }
+    }
+
+    buildID();
+  }
+
+  // ── Build the ID ──
+  function buildID() {
+    const raw     = document.getElementById('name-input').value.trim();
+    const address = document.getElementById('address-input').value.trim();
+    const box     = document.getElementById('output-box');
+
+    if (!raw && !address) {
+      box.innerHTML = '<span class="placeholder-text">Fill in the fields above…</span>';
+      box.classList.remove('has-value');
+      return;
+    }
+
+    let id = '';
+
+    if (currentType === 'school') {
+      const level     = document.getElementById('level-select').value;
+      const shortName = stripLevel(raw, level);
+
+      const parts = [shortName, level, address].filter(Boolean);
+      id = parts.join(' - ');
+    } else {
+      const parts = [raw, address].filter(Boolean);
+      id = parts.join(' - ');
+    }
+
+    box.textContent = id || '';
+    box.classList.toggle('has-value', !!id);
+  }
+
+  // ── Copy ──
+  function copyID() {
+    const box = document.getElementById('output-box');
+    const id  = box.textContent;
+    if (!id || box.querySelector('.placeholder-text')) return;
+
+    navigator.clipboard.writeText(id).then(() => {
+      showToast('Copied to clipboard!');
+      addToHistory(id);
+    });
+  }
+
+  // ── Toast ──
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  // ── History ──
+  function addToHistory(id) {
+    // Avoid duplicates at the top
+    history = history.filter(h => h !== id);
+    history.unshift(id);
+    if (history.length > 20) history.pop();
+    localStorage.setItem('id-history', JSON.stringify(history));
+    renderHistory();
+  }
+
+  function renderHistory() {
+    const card = document.getElementById('history-card');
+    const list = document.getElementById('history-list');
+
+    if (history.length === 0) {
+      card.style.display = 'none';
+      return;
+    }
+
+    card.style.display = '';
+    list.innerHTML = history.map(id => `
+      <li class="history-item">
+        <span class="history-id">${escapeHTML(id)}</span>
+        <button class="history-copy" onclick="copyFromHistory('${escapeHTML(id).replace(/'/g, "\\'")}')">Copy</button>
+      </li>
+    `).join('');
+  }
+
+  function copyFromHistory(id) {
+    navigator.clipboard.writeText(id).then(() => showToast('Copied!'));
+  }
+
+  function clearHistory() {
+    history = [];
+    localStorage.removeItem('id-history');
+    renderHistory();
+  }
+
+  function escapeHTML(str) {
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  // ── Clear Form ──
+  function clearForm() {
+    document.getElementById('name-input').value = '';
+    document.getElementById('address-input').value = '';
+    document.getElementById('level-select').value = '';
+    document.getElementById('level-hint').style.display = 'none';
+    buildID();
+  }
+
+  // ── Init ──
+  renderHistory();
+</script>
+</body>
+</html>
